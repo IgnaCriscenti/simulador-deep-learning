@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Final · Fundamentos de Deep Learning y PyTorch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --tinta:#17162B;
+  --tinta-suave:#5D5A78;
+  --papel:#ECEAF3;
+  --superficie:#FFFFFF;
+  --linea:#D6D2E4;
+  --acento:#5B21E0;
+  --acento-tenue:#EDE6FF;
+  --ok:#0B7A56;
+  --ok-tenue:#E1F5EC;
+  --mal:#BE2545;
+  --mal-tenue:#FCE7EC;
+  --radio:14px;
+  --sombra:0 1px 0 rgba(23,22,43,.04), 0 8px 24px -12px rgba(23,22,43,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--papel);
+  color:var(--tinta);
+  line-height:1.55;
+  min-height:100vh;
+  padding:28px 18px 72px;
+  background-image:linear-gradient(var(--linea) 1px,transparent 1px),linear-gradient(90deg,var(--linea) 1px,transparent 1px);
+  background-size:28px 28px;
+  background-position:-1px -1px;
+}
+.envoltorio{max-width:760px;margin:0 auto}
+
+/* ---------- tipografía utilitaria ---------- */
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.cejilla{
+  font-family:"IBM Plex Mono",monospace;
+  font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--tinta-suave);font-weight:500;
+}
+
+/* ---------- encabezado ---------- */
+.marca{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.marca h1{
+  font-family:"Space Grotesk",sans-serif;font-weight:700;
+  font-size:clamp(26px,5.2vw,38px);letter-spacing:-.02em;line-height:1.1;
+}
+.marca .sello{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;
+  letter-spacing:.12em;text-transform:uppercase;
+  background:var(--tinta);color:#fff;padding:4px 9px;border-radius:999px;
+}
+.subtitulo{color:var(--tinta-suave);font-size:15px;margin-bottom:28px;max-width:52ch}
+
+/* ---------- tarjetas ---------- */
+.tarjeta{
+  background:var(--superficie);border:1px solid var(--linea);
+  border-radius:var(--radio);box-shadow:var(--sombra);
+}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:26px}
+@media(max-width:620px){.modos{grid-template-columns:1fr}}
+.modo{
+  text-align:left;font:inherit;color:inherit;cursor:pointer;
+  padding:22px;background:var(--superficie);border:1px solid var(--linea);
+  border-radius:var(--radio);box-shadow:var(--sombra);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+  display:flex;flex-direction:column;gap:8px;
+}
+.modo:hover{transform:translateY(-3px);border-color:var(--acento);box-shadow:0 14px 30px -16px rgba(91,33,224,.55)}
+.modo h2{font-family:"Space Grotesk",sans-serif;font-size:21px;font-weight:600;letter-spacing:-.01em}
+.modo p{font-size:14.5px;color:var(--tinta-suave)}
+.modo .glifo{display:flex;gap:4px;margin-top:6px}
+.modo .glifo i{width:11px;height:11px;border-radius:3px;background:var(--linea);display:block}
+.modo:hover .glifo i{background:var(--acento-tenue)}
+.modo .glifo i.on{background:var(--acento)}
+
+/* ---------- lista de etapas ---------- */
+.etapas{display:flex;flex-direction:column;gap:10px}
+.etapa{
+  display:flex;align-items:center;gap:16px;width:100%;text-align:left;
+  font:inherit;color:inherit;cursor:pointer;padding:16px 18px;
+  background:var(--superficie);border:1px solid var(--linea);
+  border-radius:var(--radio);transition:border-color .15s ease,background .15s ease;
+}
+.etapa:hover{border-color:var(--acento);background:#FBFAFF}
+.etapa .num{
+  font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;
+  color:var(--acento);min-width:34px;
+}
+.etapa .cuerpo{flex:1;min-width:0}
+.etapa .cuerpo strong{display:block;font-weight:600;font-size:15.5px;letter-spacing:-.005em}
+.etapa .rango{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--tinta-suave)}
+.ticks{display:flex;gap:3px;flex-wrap:wrap;max-width:120px}
+.ticks i{width:5px;height:14px;border-radius:2px;background:var(--linea);display:block}
+.etapa:hover .ticks i{background:var(--acento)}
+
+/* ---------- botones ---------- */
+.btn{
+  font:inherit;font-weight:600;cursor:pointer;border-radius:10px;
+  padding:12px 22px;border:1px solid transparent;transition:opacity .15s ease,transform .12s ease;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primario{background:var(--acento);color:#fff}
+.btn-primario:hover{opacity:.9}
+.btn-fantasma{background:transparent;color:var(--tinta);border-color:var(--linea)}
+.btn-fantasma:hover{border-color:var(--tinta)}
+.acciones{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+
+/* ---------- barra de activación (firma) ---------- */
+.activacion{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+.celdas{display:flex;gap:5px;flex-wrap:wrap}
+.celdas i{
+  width:22px;height:8px;border-radius:3px;background:var(--linea);display:block;
+  transition:background .3s ease,transform .3s ease;
+}
+.celdas i.actual{background:var(--tinta);transform:scaleY(1.9)}
+.celdas i.bien{background:var(--ok)}
+.celdas i.mal{background:var(--mal)}
+@media(max-width:520px){.celdas i{width:14px}}
+
+/* ---------- pregunta ---------- */
+.pregunta{padding:26px 26px 22px}
+.pregunta .encabezado{display:flex;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.enunciado{
+  font-family:"Space Grotesk",sans-serif;font-weight:600;
+  font-size:clamp(19px,2.9vw,23px);line-height:1.35;letter-spacing:-.015em;
+  margin-bottom:20px;
+}
+.opciones{display:flex;flex-direction:column;gap:10px}
+.opcion{
+  display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;
+  font:inherit;color:inherit;cursor:pointer;padding:14px 16px;
+  background:#FBFAFD;border:1.5px solid var(--linea);border-radius:11px;
+  transition:border-color .14s ease,background .14s ease;
+}
+.opcion:hover:not(:disabled){border-color:var(--acento);background:var(--acento-tenue)}
+.opcion:disabled{cursor:default}
+.opcion .tecla{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+  width:24px;height:24px;flex:0 0 24px;border-radius:6px;
+  background:var(--superficie);border:1px solid var(--linea);
+  display:flex;align-items:center;justify-content:center;color:var(--tinta-suave);
+}
+.opcion .texto{flex:1;font-size:15.5px;line-height:1.45}
+.opcion.correcta{border-color:var(--ok);background:var(--ok-tenue)}
+.opcion.correcta .tecla{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opcion.incorrecta{border-color:var(--mal);background:var(--mal-tenue)}
+.opcion.incorrecta .tecla{background:var(--mal);color:#fff;border-color:var(--mal)}
+.opcion.apagada{opacity:.45}
+
+.veredicto{
+  margin-top:18px;padding:14px 16px;border-radius:11px;font-size:14.5px;
+  border-left:3px solid;
+}
+.veredicto.bien{background:var(--ok-tenue);border-color:var(--ok);color:#08543C}
+.veredicto.mal{background:var(--mal-tenue);border-color:var(--mal);color:#8E1A34}
+.veredicto strong{font-weight:600}
+
+.pie-pregunta{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  margin-top:20px;padding-top:18px;border-top:1px solid var(--linea);flex-wrap:wrap;
+}
+.pista-teclado{font-size:12.5px;color:var(--tinta-suave)}
+.pista-teclado kbd{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;
+  border:1px solid var(--linea);border-bottom-width:2px;border-radius:5px;
+  padding:1px 5px;background:#fff;
+}
+
+/* ---------- resultado ---------- */
+.marcador{padding:30px 26px;text-align:center}
+.marcador .cifra{
+  font-family:"Space Grotesk",sans-serif;font-weight:700;
+  font-size:clamp(52px,13vw,86px);line-height:1;letter-spacing:-.04em;
+}
+.marcador .de{color:var(--tinta-suave);font-size:20px;font-weight:500}
+.marcador .juicio{margin-top:10px;font-size:16px;color:var(--tinta-suave)}
+.repaso{margin-top:26px}
+.repaso h3{
+  font-family:"Space Grotesk",sans-serif;font-size:17px;font-weight:600;margin-bottom:12px;
+}
+.fallo{padding:16px 18px;border-left:3px solid var(--mal);background:var(--superficie);
+  border:1px solid var(--linea);border-left-width:3px;border-radius:10px;margin-bottom:10px}
+.fallo .p{font-weight:600;font-size:15px;margin-bottom:8px}
+.fallo .r{font-size:14.5px;color:var(--tinta-suave)}
+.fallo .r span{color:var(--ok);font-weight:600}
+.fallo .tuya{font-size:14px;color:var(--mal);margin-top:4px}
+
+.oculto{display:none}
+.aparece{animation:entra .3s ease both}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+:focus-visible{outline:2.5px solid var(--acento);outline-offset:3px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="envoltorio">
+
+  <header class="marca">
+    <h1>Simulador del final</h1>
+    <span class="sello">100 preguntas</span>
+  </header>
+  <p class="subtitulo">Fundamentos de Deep Learning y PyTorch. Practicá por etapa o rendí un simulacro de 10 preguntas al azar, igual que en el examen.</p>
+
+  <!-- PANTALLA: INICIO -->
+  <section id="pantalla-inicio">
+    <div class="modos">
+      <button class="modo" id="btn-modo-seccion">
+        <span class="cejilla">Modo 1</span>
+        <h2>Por etapa</h2>
+        <p>Recorré las 7 etapas en orden, de la primera pregunta a la última. Ideal para estudiar por tema.</p>
+        <span class="glifo"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
+      </button>
+      <button class="modo" id="btn-modo-azar">
+        <span class="cejilla">Modo 2</span>
+        <h2>Simulacro al azar</h2>
+        <p>10 preguntas sorteadas entre las 100, con las opciones mezcladas. El formato del final.</p>
+        <span class="glifo"><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- PANTALLA: ELEGIR ETAPA -->
+  <section id="pantalla-etapas" class="oculto">
+    <p class="cejilla" style="margin-bottom:12px">Elegí una etapa</p>
+    <div class="etapas" id="lista-etapas"></div>
+    <div class="acciones">
+      <button class="btn btn-fantasma" id="btn-volver-inicio">Volver al inicio</button>
+    </div>
+  </section>
+
+  <!-- PANTALLA: QUIZ -->
+  <section id="pantalla-quiz" class="oculto">
+    <div class="activacion">
+      <span class="cejilla" id="etiqueta-avance">Pregunta 1 de 10</span>
+      <span class="celdas" id="celdas"></span>
+    </div>
+    <div class="tarjeta pregunta" id="tarjeta-pregunta"></div>
+    <div class="acciones">
+      <button class="btn btn-fantasma" id="btn-abandonar">Salir del cuestionario</button>
+    </div>
+  </section>
+
+  <!-- PANTALLA: RESULTADO -->
+  <section id="pantalla-resultado" class="oculto">
+    <div class="tarjeta marcador" id="marcador"></div>
+    <div class="repaso" id="repaso"></div>
+    <div class="acciones" id="acciones-resultado"></div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+const ETAPAS = [
+  { id:1, romano:"I",   titulo:"Historia, Contexto y Evolución de la IA", desde:1,  hasta:15 },
+  { id:2, romano:"II",  titulo:"Fundamentos Biológicos e Inspiración",     desde:16, hasta:24 },
+  { id:3, romano:"III", titulo:"Arquitectura de Redes Neuronales",         desde:25, hasta:38 },
+  { id:4, romano:"IV",  titulo:"Proceso de Entrenamiento y Optimización",  desde:39, hasta:54 },
+  { id:5, romano:"V",   titulo:"Metodología y Manejo de Datos",            desde:55, hasta:67 },
+  { id:6, romano:"VI",  titulo:"Herramientas y Frameworks (PyTorch/Jupyter)", desde:68, hasta:80 },
+  { id:7, romano:"VII", titulo:"Conceptos Avanzados de la Práctica",       desde:81, hasta:100 }
+];
+
+const BANCO = [
+/* ---------- ETAPA I ---------- */
+{n:1, q:"¿En qué año se presentó el primer modelo conceptual de una red neuronal artificial?",
+ ok:"1943",
+ mal:["1950","1956","1969"]},
+
+{n:2, q:"¿Cuál es el objetivo primordial de la “Prueba de Turing” propuesta en 1950?",
+ ok:"Evaluar si la inteligencia de una máquina es indistinguible de la humana",
+ mal:["Medir la velocidad de cálculo de una máquina frente a la de un humano",
+      "Comprobar si una máquina puede resolver problemas matemáticos sin errores",
+      "Verificar que una red artificial reproduzca fielmente la estructura del cerebro"]},
+
+{n:3, q:"¿Qué evento de 1956 es famoso por prometer erróneamente que la IA se resolvería en un solo verano?",
+ ok:"El Dartmouth Workshop",
+ mal:["La conferencia de Turing en Manchester","El experimento de Hubel y Wiesel","La primera edición de la competencia ImageNet"]},
+
+{n:4, q:"¿Quién desarrolló la primera computadora capaz de procesar una red neuronal artificial?",
+ ok:"Marvin Minsky",
+ mal:["Alan Turing","Frank Rosenblatt","Geoffrey Hinton"]},
+
+{n:5, q:"¿Qué libro de 1969 causó un “invierno” en la investigación al demostrar las limitaciones del perceptrón?",
+ ok:"Perceptrons, de Minsky y Papert",
+ mal:["Cybernetics, de Norbert Wiener",
+      "Artificial Intelligence: A Modern Approach, de Russell y Norvig",
+      "The Organization of Behavior, de Donald Hebb"]},
+
+{n:6, q:"¿Cómo se define la Inteligencia Artificial según el libro de Russell y Norvig citado en el taller?",
+ ok:"Dar funciones que imiten la habilidad cognitiva humana a una computadora",
+ mal:["Construir máquinas que superen al ser humano en cualquier tarea posible",
+      "Programar reglas fijas para que una computadora responda preguntas",
+      "Replicar biológicamente la estructura completa del cerebro humano"]},
+
+{n:7, q:"¿Cuál es la relación jerárquica entre IA, Machine Learning y Deep Learning?",
+ ok:"El DL es un subconjunto del ML, y el ML es un subconjunto de la IA",
+ mal:["La IA es un subconjunto del ML, y el ML es un subconjunto del DL",
+      "El ML es un subconjunto del DL, y el DL es un subconjunto de la IA",
+      "Los tres son campos independientes sin relación entre sí"]},
+
+{n:8, q:"¿En qué se diferencian los “Sistemas Expertos” del Machine Learning moderno?",
+ ok:"Los expertos se programan manualmente con reglas; el ML aprende de ejemplos",
+ mal:["Los expertos aprenden de ejemplos; el ML se programa manualmente con reglas",
+      "Los expertos funcionan en GPU y el ML solamente en CPU",
+      "No existe diferencia real: son dos nombres para la misma técnica"]},
+
+{n:9, q:"¿Qué tres investigadores ganaron el Premio Turing por sus contribuciones al Deep Learning?",
+ ok:"Geoffrey Hinton, Yann LeCun y Yoshua Bengio",
+ mal:["Alan Turing, Marvin Minsky y Seymour Papert",
+      "Andrew Ng, Fei-Fei Li e Ian Goodfellow",
+      "Frank Rosenblatt, John McCarthy y Claude Shannon"]},
+
+{n:10, q:"¿Qué competencia de visión computacional en 2012 marcó el inicio del auge actual del Deep Learning?",
+ ok:"ImageNet",
+ mal:["MNIST Challenge","El Dartmouth Workshop","La Copa Kaggle de Visión"]},
+
+{n:11, q:"¿Cómo se llama la red neuronal que rompió los récords en la competencia ImageNet de 2012?",
+ ok:"AlexNet",
+ mal:["LeNet-5","ResNet","VGG-16"]},
+
+{n:12, q:"¿Qué diferencia de precisión hubo entre el primer y segundo lugar en ImageNet 2012?",
+ ok:"Aproximadamente un 10%",
+ mal:["Aproximadamente un 1%","Aproximadamente un 35%","Aproximadamente un 50%"]},
+
+{n:13, q:"¿Cuál fue una de las primeras aplicaciones comerciales exitosas de las redes neuronales a finales de los 80?",
+ ok:"El reconocimiento de dígitos escritos a mano",
+ mal:["La traducción automática entre idiomas","El reconocimiento facial en cámaras de seguridad","La conducción autónoma de vehículos"]},
+
+{n:14, q:"¿A qué se refiere el término “Invierno de la IA”?",
+ ok:"Periodos donde se detuvo el financiamiento y la investigación por promesas no cumplidas",
+ mal:["Las épocas en que las computadoras se sobrecalentaban y debían enfriarse",
+      "La etapa inicial del entrenamiento en la que el modelo todavía no aprende nada",
+      "Los meses del año en que se pausan los entrenamientos por su costo eléctrico"]},
+
+{n:15, q:"¿Qué factor tecnológico, además de los datos, permitió el éxito actual del Deep Learning?",
+ ok:"La disponibilidad de poder de cómputo accesible a través de GPUs",
+ mal:["La invención del lenguaje de programación Python","La expansión del internet de fibra óptica","La miniaturización de los discos duros"]},
+
+/* ---------- ETAPA II ---------- */
+{n:16, q:"¿Qué parte de la neurona biológica actúa como terminal de salida para enviar señales?",
+ ok:"El Axón",
+ mal:["Las dendritas","El núcleo","La sinapsis"]},
+
+{n:17, q:"¿Qué estructuras de la neurona biológica actúan como entradas para recibir señales?",
+ ok:"Las Dendritas",
+ mal:["El axón","El soma o cuerpo celular","La vaina de mielina"]},
+
+{n:18, q:"¿Qué debe ocurrir para que una neurona biológica propague un “potencial de acción”?",
+ ok:"La actividad eléctrica acumulada debe superar un umbral determinado",
+ mal:["Todas las dendritas deben recibir exactamente la misma señal al mismo tiempo",
+      "El axón debe encontrarse en estado de reposo total",
+      "La señal recibida debe ser de valor negativo"]},
+
+{n:19, q:"¿Por qué se afirma que las redes artificiales son solo una “inspiración” y no una réplica del cerebro?",
+ ok:"Porque la neurona biológica es infinitamente más compleja y el modelo artificial es una simplificación extrema",
+ mal:["Porque el modelo artificial utiliza muchas más neuronas que el cerebro humano",
+      "Porque las redes artificiales no funcionan con impulsos eléctricos",
+      "Porque el cerebro humano no aprende a partir de ejemplos"]},
+
+{n:20, q:"¿Qué experimento con gatos en los años 50 ayudó a entender el procesamiento visual jerárquico?",
+ ok:"El experimento de Hubel y Wiesel",
+ mal:["El experimento de Pavlov","La Prueba de Turing","El experimento de Rosenblatt con el Mark I"]},
+
+{n:21, q:"¿Qué descubrieron Hubel y Wiesel sobre la reacción de la corteza visual?",
+ ok:"Que diferentes neuronas reaccionan a patrones específicos como líneas u orientaciones",
+ mal:["Que todas las neuronas responden por igual ante cualquier estímulo",
+      "Que la visión se procesa íntegramente en una sola capa de neuronas",
+      "Que la corteza visual solamente reacciona ante el color"]},
+
+{n:22, q:"¿Cómo simula el modelo artificial la inhibición o excitación de una señal biológica?",
+ ok:"A través de los pesos sinápticos",
+ mal:["A través del learning rate","Mediante la cantidad de capas ocultas","Con la función de costo"]},
+
+{n:23, q:"¿Qué representa el “cuerpo” de la neurona en el modelo matemático del perceptrón?",
+ ok:"El lugar donde se suma el producto de las entradas por sus pesos",
+ mal:["El lugar donde se almacenan los datos de entrenamiento",
+      "La función que convierte los scores en probabilidades",
+      "La conexión física con las neuronas de la capa siguiente"]},
+
+{n:24, q:"¿A qué concepto biológico se asemeja la “activación” de una neurona artificial?",
+ ok:"Al disparo o potencial de acción que se transmite a la siguiente célula",
+ mal:["A la formación de nuevas dendritas","Al reposo de la neurona entre dos estímulos","A la muerte celular programada"]},
+
+/* ---------- ETAPA III ---------- */
+{n:25, q:"¿Cómo se llama el modelo básico de una sola neurona artificial utilizado hoy en día?",
+ ok:"Perceptrón",
+ mal:["Tensor","Softmax","Multi-layer Perceptron"]},
+
+{n:26, q:"¿Qué representan los “pesos sinápticos” (w) en una red neuronal?",
+ ok:"La importancia o fuerza que se le asigna a cada entrada de datos",
+ mal:["La cantidad de capas que tiene la red","El valor esperado de la salida","La cantidad de ejemplos del conjunto de datos"]},
+
+{n:27, q:"¿Qué es el “Bias” (sesgo) en una neurona artificial?",
+ ok:"Un término de desplazamiento u offset que ayuda a la neurona a activarse solo cuando se alcanza un nivel deseado",
+ mal:["Un error sistemático presente en los datos de entrenamiento que hay que eliminar",
+      "La tasa de aprendizaje que utiliza el optimizador",
+      "La probabilidad de salida que devuelve la neurona"]},
+
+{n:28, q:"¿Por qué es indispensable aplicar funciones de activación “no lineales”?",
+ ok:"Para que la red pueda aproximar funciones complejas y no sea solo una suma de operaciones lineales",
+ mal:["Para que el entrenamiento consuma menos memoria",
+      "Para garantizar que todos los pesos se mantengan positivos",
+      "Para que las salidas de la red sumen exactamente 1"]},
+
+{n:29, q:"¿Qué es una “Capa Oculta”?",
+ ok:"Cualquier capa de neuronas situada entre la capa de entrada y la de salida",
+ mal:["La capa que recibe directamente los píxeles de la imagen",
+      "La capa final que entrega las probabilidades de cada clase",
+      "Una capa que se desactiva durante el entrenamiento"]},
+
+{n:30, q:"¿A qué se refiere el término “Multi-layer Perceptron” (MLP)?",
+ ok:"A una red con muchas neuronas organizadas en múltiples capas",
+ mal:["A un perceptrón con una única entrada y una única salida",
+      "A un algoritmo de optimización basado en gradientes",
+      "A la técnica de dividir el conjunto de datos en varios lotes"]},
+
+{n:31, q:"¿Qué significa que una red sea “Totalmente Conectada” (Fully Connected)?",
+ ok:"Que cada neurona de una capa está conectada con todas las neuronas de la capa anterior y siguiente",
+ mal:["Que todas las neuronas de la red comparten el mismo peso",
+      "Que la red no posee ninguna capa oculta",
+      "Que cada neurona se conecta únicamente con su vecina inmediata"]},
+
+{n:32, q:"¿Cuál es la función de activación (hoy menos usada) que escala los valores entre 0 y 1?",
+ ok:"La función Sigmoide",
+ mal:["La función ReLU","La función Softmax","La tangente hiperbólica (tanh)"]},
+
+{n:33, q:"¿Qué problema presentan las funciones Sigmoide en redes profundas?",
+ ok:"Saturación de gradientes, lo que impide que la red siga aprendiendo",
+ mal:["Devuelven valores negativos que rompen el cálculo del error",
+      "Consumen una cantidad excesiva de memoria RAM",
+      "Impiden que la salida de la red sume 1"]},
+
+{n:34, q:"¿Cuál es la función de activación más común hoy que corta los valores negativos en cero?",
+ ok:"ReLU",
+ mal:["Sigmoide","Softmax","Tangente hiperbólica (tanh)"]},
+
+{n:35, q:"¿Qué sucede en la operación de “desenrollar” (flatten) una imagen?",
+ ok:"Se convierte una matriz bidimensional de píxeles en un vector unidimensional",
+ mal:["Se reduce el tamaño de la imagen a la mitad",
+      "Se normalizan los valores de los píxeles entre 0 y 1",
+      "Se transforma la imagen a escala de grises"]},
+
+{n:36, q:"¿Cómo se determina el número de neuronas en la capa de salida para un problema de clasificación?",
+ ok:"Debe ser igual al número de categorías o clases que se quieren reconocer",
+ mal:["Debe ser igual al número de píxeles de la imagen de entrada",
+      "Siempre debe ser una potencia de 2",
+      "Debe ser el doble de las neuronas de la última capa oculta"]},
+
+{n:37, q:"¿Qué es un “Score” en el contexto de la salida de una red?",
+ ok:"Es el valor bruto de la última capa antes de aplicarle una función de probabilidad",
+ mal:["Es el porcentaje de acierto del modelo sobre el conjunto de prueba",
+      "Es el valor de la función de pérdida en cada época",
+      "Es la probabilidad final ya normalizada de cada clase"]},
+
+{n:38, q:"¿Qué función se usa habitualmente para convertir los scores de salida en probabilidades que sumen 1?",
+ ok:"Softmax",
+ mal:["ReLU","Cross Entropy","Sigmoide"]},
+
+/* ---------- ETAPA IV ---------- */
+{n:39, q:"¿Qué es el “Aprendizaje Supervisado”?",
+ ok:"Entrenar un modelo usando ejemplos que ya tienen la etiqueta o respuesta correcta",
+ mal:["Entrenar un modelo con datos sin etiquetar para que descubra grupos por sí solo",
+      "Entrenar un modelo mediante premios y castigos según sus acciones",
+      "Supervisar manualmente cada actualización de los pesos durante el entrenamiento"]},
+
+{n:40, q:"¿Qué es la “Función de Costo” o de pérdida?",
+ ok:"Una métrica que mide qué tan lejos está la predicción de la red respecto al valor real",
+ mal:["El tiempo que tarda el modelo en completar una época",
+      "La cantidad de memoria que consume el modelo durante el entrenamiento",
+      "El número total de parámetros entrenables de la red"]},
+
+{n:41, q:"¿Cuál es la función de pérdida estándar para clasificación de imágenes usada en el taller?",
+ ok:"Entropía Cruzada o Cross Entropy",
+ mal:["Error Cuadrático Medio (MSE)","Distancia de Manhattan","Error Absoluto Medio (MAE)"]},
+
+{n:42, q:"¿En qué consiste el algoritmo de “Descenso de Gradiente”?",
+ ok:"En ajustar los pesos iterativamente en sentido opuesto al gradiente para minimizar el error",
+ mal:["En probar todas las combinaciones posibles de pesos hasta hallar la mejor",
+      "En incrementar los pesos en la misma dirección que indica el gradiente",
+      "En ir quitando capas de la red hasta que el error deje de bajar"]},
+
+{n:43, q:"¿Qué representa el “Learning Rate” (tasa de aprendizaje)?",
+ ok:"El tamaño del paso que da el optimizador al actualizar los pesos",
+ mal:["La cantidad de épocas que durará el entrenamiento",
+      "El porcentaje de datos reservado para la validación",
+      "La velocidad con la que el DataLoader lee los datos del disco"]},
+
+{n:44, q:"¿Qué riesgo existe si el Learning Rate es demasiado grande?",
+ ok:"El modelo puede volverse inestable y nunca encontrar el mínimo del error",
+ mal:["El modelo aprenderá siempre más rápido y con mejores resultados",
+      "Se agotará por completo la memoria de la GPU",
+      "Los pesos quedarán congelados en su valor inicial"]},
+
+{n:45, q:"¿Qué riesgo existe si el Learning Rate es demasiado pequeño?",
+ ok:"El entrenamiento será extremadamente lento o se quedará estancado",
+ mal:["El modelo saltará por encima del mínimo y divergirá",
+      "La pérdida crecerá de forma indefinida",
+      "La red dejará de utilizar la GPU y pasará a la CPU"]},
+
+{n:46, q:"¿Qué es la “Retropropagación” (Backpropagation)?",
+ ok:"El proceso de calcular los gradientes desde la salida hacia atrás para saber cómo ajustar cada peso",
+ mal:["El recorrido de los datos desde la entrada hasta obtener la predicción",
+      "La técnica de barajar los datos antes de cada época",
+      "El proceso de revertir el modelo a una versión guardada anteriormente"]},
+
+{n:47, q:"¿Cómo se llama la regla matemática que permite calcular gradientes en funciones compuestas?",
+ ok:"Regla de la cadena",
+ mal:["Regla de Bayes","Regla de la suma","Teorema del límite central"]},
+
+{n:48, q:"¿Qué diferencia al Descenso de Gradiente Estocástico (SGD) del estándar?",
+ ok:"El SGD actualiza los pesos usando subconjuntos de datos en lugar de todo el conjunto a la vez",
+ mal:["El SGD no necesita calcular gradientes en ningún momento",
+      "El SGD ajusta automáticamente un learning rate distinto para cada parámetro",
+      "El SGD solamente puede ejecutarse sobre CPU"]},
+
+{n:49, q:"¿Por qué el optimizador “Adam” suele ser preferido sobre el SGD?",
+ ok:"Porque ajusta dinámicamente el aprendizaje y suele converger mucho más rápido",
+ mal:["Porque no requiere calcular la función de pérdida",
+      "Porque utiliza todo el conjunto de datos en cada actualización",
+      "Porque elimina la necesidad de usar capas ocultas"]},
+
+{n:50, q:"¿Qué es un “Mini-batch”?",
+ ok:"Un pequeño grupo de imágenes procesadas simultáneamente para equilibrar velocidad y memoria",
+ mal:["Una versión reducida del modelo usada para pruebas rápidas",
+      "El conjunto de datos reservado para la validación",
+      "Una capa oculta compuesta por pocas neuronas"]},
+
+{n:51, q:"¿Qué es una “Época” (Epoch)?",
+ ok:"Un ciclo completo donde el modelo ha procesado todos los datos del conjunto de entrenamiento una vez",
+ mal:["El tiempo que tarda en procesarse un único mini-batch",
+      "Cada actualización individual de los pesos del modelo",
+      "El momento en que se evalúa el modelo con el conjunto de prueba"]},
+
+{n:52, q:"¿Por qué se inicializan los pesos de forma aleatoria al principio?",
+ ok:"Para romper la simetría y permitir que las neuronas aprendan diferentes patrones",
+ mal:["Para que el modelo no dependa de la GPU para entrenar",
+      "Porque inicializar los pesos en cero produce errores de sintaxis",
+      "Para reducir el tamaño del archivo final del modelo"]},
+
+{n:53, q:"¿Qué indica una curva de pérdida que se aplana después de muchas épocas?",
+ ok:"Que el modelo ha dejado de aprender o ha llegado a un punto de convergencia",
+ mal:["Que el learning rate es demasiado alto y el modelo está divergiendo",
+      "Que las etiquetas del conjunto de datos están mal asignadas",
+      "Que la GPU se quedó sin memoria disponible"]},
+
+{n:54, q:"¿Cuál es el objetivo final de minimizar la función de costo?",
+ ok:"Que las predicciones del modelo sean lo más parecidas posible a la realidad",
+ mal:["Que el modelo utilice la menor cantidad de neuronas posible",
+      "Que el entrenamiento termine en la menor cantidad de épocas",
+      "Que todos los pesos de la red tiendan a cero"]},
+
+/* ---------- ETAPA V ---------- */
+{n:55, q:"¿Qué contiene la base de datos MNIST?",
+ ok:"70,000 imágenes de dígitos del 0 al 9 escritos a mano",
+ mal:["1,000,000 de fotografías a color de objetos cotidianos",
+      "70,000 imágenes de letras del alfabeto escritas a mano",
+      "10,000 radiografías médicas etiquetadas por especialistas"]},
+
+{n:56, q:"¿Por qué es vital separar los datos en conjuntos de Entrenamiento, Validación y Prueba?",
+ ok:"Para entrenar, ajustar parámetros y finalmente medir el éxito con datos nunca vistos",
+ mal:["Para que el entrenamiento consuma menos memoria RAM",
+      "Porque PyTorch exige que existan tres archivos separados",
+      "Para poder aplicar tres optimizadores distintos al mismo modelo"]},
+
+{n:57, q:"¿Qué porcentaje de acierto (accuracy) es el que se debe reportar oficialmente?",
+ ok:"El obtenido con el conjunto de prueba o test set",
+ mal:["El obtenido con el conjunto de entrenamiento",
+      "El obtenido con el conjunto de validación",
+      "El promedio de los tres conjuntos"]},
+
+{n:58, q:"¿Qué significa que el Machine Learning sea un enfoque “Data-driven”?",
+ ok:"Que el sistema no se programa con reglas fijas, sino que basa su lógica en los datos que recibe",
+ mal:["Que los datos deben almacenarse obligatoriamente en una base relacional",
+      "Que el programador escribe reglas explícitas para cada caso posible",
+      "Que el modelo genera por su cuenta sus propios datos de entrenamiento"]},
+
+{n:59, q:"¿Por qué no es viable cargar 100,000 imágenes a la vez en la memoria?",
+ ok:"Por limitaciones físicas de la memoria RAM o de la GPU",
+ mal:["Porque PyTorch tiene un límite de 1,000 imágenes por tensor",
+      "Porque el modelo solo puede procesar una imagen a la vez",
+      "Porque las etiquetas se corromperían al cargarse juntas"]},
+
+{n:60, q:"¿Por qué los mini-batches suelen ser potencias de 2 (como 32, 64 o 512)?",
+ ok:"Para aprovechar mejor la arquitectura y eficiencia de la memoria computacional",
+ mal:["Porque el gradiente solo puede calcularse con cantidades pares",
+      "Porque así lo exige la función Softmax",
+      "Porque reduce a la mitad el número de épocas necesarias"]},
+
+{n:61, q:"¿Qué sucede con la abstracción en la Capa 1 de una red de visión?",
+ ok:"Suele reconocer patrones muy simples como bordes o líneas",
+ mal:["Reconoce directamente el objeto completo de la imagen",
+      "Se limita a normalizar los píxeles de la imagen",
+      "Calcula el valor de la función de pérdida"]},
+
+{n:62, q:"¿Qué sucede con la abstracción en las últimas capas de la red?",
+ ok:"Reconoce objetos complejos o formas completas como caras o dígitos",
+ mal:["Detecta únicamente bordes y cambios bruscos de color",
+      "Se encarga de barajar los datos antes de cada época",
+      "Reduce la resolución de la imagen original"]},
+
+{n:63, q:"¿Cuál es la diferencia técnica entre “función de pérdida” y “función de costo”?",
+ ok:"La pérdida es para un solo ejemplo; el costo es el promedio de todo el conjunto o bache",
+ mal:["El costo es para un solo ejemplo; la pérdida es el promedio de todo el conjunto",
+      "La pérdida se calcula en el test y el costo en el entrenamiento",
+      "Son exactamente lo mismo, no existe diferencia técnica alguna"]},
+
+{n:64, q:"¿Qué representa un vector “One-Hot” en las etiquetas?",
+ ok:"Un vector con ceros en todas las clases excepto un “1” en la clase correcta",
+ mal:["Un vector con las probabilidades asignadas a todas las clases",
+      "Un vector con los píxeles normalizados de la imagen",
+      "Un vector con los pesos iniciales de la red"]},
+
+{n:65, q:"En Cross Entropy, ¿qué pasa con el error si la predicción de la clase correcta es cercana a 1?",
+ ok:"La pérdida o error es muy bajo, cercano a cero",
+ mal:["La pérdida se dispara hacia el infinito",
+      "La pérdida se mantiene siempre en el valor 1",
+      "La pérdida toma un valor negativo"]},
+
+{n:66, q:"¿Para qué sirve el conjunto de validación durante el entrenamiento?",
+ ok:"Para monitorizar que el modelo no se esté memorizando los datos y ajustarlo antes del test final",
+ mal:["Para calcular el accuracy que se reporta oficialmente",
+      "Para entrenar los pesos de las últimas capas de la red",
+      "Para generar datos adicionales de entrenamiento"]},
+
+{n:67, q:"¿Qué significa que un modelo tenga un error menor al 5% en MNIST?",
+ ok:"Que su desempeño es igual o mejor que el de un humano promedio en esa tarea",
+ mal:["Que el modelo está claramente sobreentrenado",
+      "Que el modelo todavía no es utilizable en la práctica",
+      "Que faltó normalizar las imágenes antes de entrenar"]},
+
+/* ---------- ETAPA VI ---------- */
+{n:68, q:"¿Qué es PyTorch?",
+ ok:"Un framework flexible para construir y entrenar redes neuronales desarrollado por Facebook",
+ mal:["Un lenguaje de programación creado por Google para ciencia de datos",
+      "Un entorno de cuadernos interactivos para ejecutar Python por celdas",
+      "Una base de datos pública de imágenes etiquetadas"]},
+
+{n:69, q:"¿Qué significa que PyTorch use “gráficas dinámicas”?",
+ ok:"Que las instrucciones se ejecutan al momento de escribirlas, facilitando la experimentación",
+ mal:["Que los gráficos de la pérdida se actualizan en tiempo real durante el entrenamiento",
+      "Que el grafo debe compilarse por completo antes de poder ejecutarse",
+      "Que la red modifica sola la cantidad de capas según los datos"]},
+
+{n:70, q:"¿Qué es un Jupyter Notebook?",
+ ok:"Un entorno interactivo que permite ejecutar bloques de código por celdas y ver resultados al instante",
+ mal:["Un compilador que traduce código Python a instrucciones de GPU",
+      "Una librería especializada en graficar funciones matemáticas",
+      "Un servicio en la nube para almacenar conjuntos de datos"]},
+
+{n:71, q:"¿Por qué son populares los cuadernos de Jupyter en el ámbito científico?",
+ ok:"Porque facilitan la replicación de experimentos y se adjuntan comúnmente a los papers",
+ mal:["Porque ejecutan el código más rápido que un script tradicional",
+      "Porque son el único entorno compatible con PyTorch",
+      "Porque no requieren tener Python instalado en la máquina"]},
+
+{n:72, q:"¿Qué es un “Tensor” en PyTorch?",
+ ok:"Un arreglo multidimensional de datos, similar a una matriz de NumPy pero procesable en GPU",
+ mal:["Una neurona con múltiples entradas y una única salida",
+      "La función encargada de calcular el gradiente",
+      "El archivo donde se guardan los pesos ya entrenados"]},
+
+{n:73, q:"¿Qué componente de hardware acelera significativamente el cálculo de matrices?",
+ ok:"La GPU o tarjeta gráfica",
+ mal:["La memoria RAM","El disco de estado sólido (SSD)","La CPU"]},
+
+{n:74, q:"¿Qué es CUDA?",
+ ok:"La tecnología que permite a PyTorch comunicarse y usar la potencia de las tarjetas gráficas NVIDIA",
+ mal:["Un formato de archivo para guardar modelos ya entrenados",
+      "Una librería de visualización de datos científicos",
+      "El optimizador que PyTorch usa por defecto"]},
+
+{n:75, q:"¿Qué función cumple el “DataLoader” en PyTorch?",
+ ok:"Carga los datos, crea los mini-batches y los baraja automáticamente",
+ mal:["Calcula los gradientes de cada una de las capas",
+      "Guarda el modelo entrenado en el disco",
+      "Convierte las imágenes de color a escala de grises"]},
+
+{n:76, q:"¿Para qué sirve el comando model.train()?",
+ ok:"Para indicar al modelo que se prepare para el ajuste de pesos y active funciones de entrenamiento",
+ mal:["Para iniciar automáticamente el bucle de épocas del entrenamiento",
+      "Para cargar en memoria el conjunto de datos de entrenamiento",
+      "Para desactivar el cálculo de gradientes durante las pruebas"]},
+
+{n:77, q:"¿Por qué se usa torch.no_grad() durante la evaluación?",
+ ok:"Para desactivar el cálculo de gradientes, ahorrando memoria y tiempo, ya que no se van a modificar pesos",
+ mal:["Para impedir que el modelo utilice la GPU durante la evaluación",
+      "Para reiniciar los pesos del modelo antes de la prueba",
+      "Para evitar que el DataLoader baraje los datos"]},
+
+{n:78, q:"¿Cuál es la ventaja de definir un modelo mediante una “Clase” en lugar de un bloque secuencial?",
+ ok:"Ofrece mayor flexibilidad para conectar capas y es más fácil de guardar y reutilizar",
+ mal:["Reduce a la mitad el tiempo total de entrenamiento",
+      "Evita tener que definir la función forward",
+      "Permite entrenar el modelo sin necesidad de un optimizador"]},
+
+{n:79, q:"¿Qué hace el comando optimizer.zero_grad()?",
+ ok:"Resetea los gradientes acumulados para que no interfieran con la nueva iteración",
+ mal:["Pone en cero todos los pesos del modelo",
+      "Fija el learning rate en cero para congelar el modelo",
+      "Borra el historial de pérdidas registrado hasta el momento"]},
+
+{n:80, q:"¿Qué sucede en el paso optimizer.step()?",
+ ok:"Se actualizan efectivamente los pesos del modelo basándose en los gradientes calculados",
+ mal:["Se calculan los gradientes mediante retropropagación",
+      "Se avanza al siguiente mini-batch entregado por el DataLoader",
+      "Se evalúa el modelo contra el conjunto de prueba"]},
+
+/* ---------- ETAPA VII ---------- */
+{n:81, q:"¿Qué es la distribución “Anaconda”?",
+ ok:"Una distribución de Python que incluye la mayoría de las librerías científicas y de IA preinstaladas",
+ mal:["Un editor de código especializado en cuadernos interactivos",
+      "Un framework de redes neuronales alternativo a PyTorch",
+      "Un servicio de entrenamiento en la nube con GPUs incluidas"]},
+
+{n:82, q:"¿Para qué sirven los “entornos virtuales” en IA?",
+ ok:"Para separar las librerías de diferentes proyectos y evitar conflictos de versiones",
+ mal:["Para simular una GPU cuando no se dispone de una física",
+      "Para ejecutar el código en un servidor remoto",
+      "Para ampliar la memoria RAM disponible en la máquina"]},
+
+{n:83, q:"¿Por qué una imagen de 28x28 píxeles requiere una entrada de 784 neuronas?",
+ ok:"Porque se multiplican las dimensiones al desenrollar la imagen en un vector plano",
+ mal:["Porque se suman las filas y las columnas de la imagen",
+      "Porque cada píxel necesita 784 pesos distintos",
+      "Porque 784 es la potencia de 2 más cercana al tamaño de la imagen"]},
+
+{n:84, q:"¿Qué sucede si un modelo tiene un desempeño del 99% en entrenamiento pero 70% en test?",
+ ok:"El modelo se ha “memorizado” los datos y no sabe generalizar",
+ mal:["El modelo está subentrenado y necesita muchas más épocas",
+      "El conjunto de prueba es demasiado grande",
+      "El learning rate utilizado es demasiado bajo"]},
+
+{n:85, q:"¿Qué ventaja tiene el “Forward Propagation” en el flujo de datos?",
+ ok:"Es el proceso por el cual los datos viajan desde la entrada hasta producir una predicción",
+ mal:["Es el cálculo de los gradientes desde la salida hacia la entrada",
+      "Es la actualización de los pesos después de cada mini-batch",
+      "Es el barajado de los datos antes de comenzar cada época"]},
+
+{n:86, q:"¿Cómo se llama la versión de Google competidora de PyTorch que usaba gráficas estáticas?",
+ ok:"TensorFlow",
+ mal:["Scikit-learn","Theano","NumPy"]},
+
+{n:87, q:"¿Qué ventaja práctica ofrece la función ReLU sobre la Sigmoide en términos de velocidad?",
+ ok:"Es computacionalmente más simple de calcular y evita que el aprendizaje se detenga",
+ mal:["Normaliza las salidas de la red para que sumen 1",
+      "Garantiza que todos los pesos se mantengan positivos",
+      "Elimina la necesidad de utilizar una GPU"]},
+
+{n:88, q:"¿Por qué se le llama “Deep” (profundo) al Deep Learning?",
+ ok:"Por el uso de múltiples capas ocultas en la arquitectura de la red",
+ mal:["Por la enorme cantidad de datos que se necesitan para entrenar",
+      "Porque los modelos se ejecutan en servidores remotos de gran escala",
+      "Por la profundidad de bits de las imágenes de entrada"]},
+
+{n:89, q:"¿Qué es un “Long” en el contexto de las etiquetas de PyTorch?",
+ ok:"Un tipo de dato entero usado para representar las categorías o clases",
+ mal:["Un tensor de gran tamaño que no entra en la memoria de la GPU",
+      "Una capa oculta con una gran cantidad de neuronas",
+      "Un entrenamiento que se extiende por muchas épocas"]},
+
+{n:90, q:"¿Para qué se usa el “Softmax” antes de calcular la pérdida?",
+ ok:"Para normalizar las salidas en un rango de 0 a 1 que actúe como una distribución de probabilidad",
+ mal:["Para eliminar los valores negativos de los scores de salida",
+      "Para reducir la cantidad de clases de la capa de salida",
+      "Para acelerar el cálculo del gradiente en la retropropagación"]},
+
+{n:91, q:"¿Qué indica una pérdida (loss) que no baja después de varias épocas?",
+ ok:"Que el modelo no está aprendiendo, posiblemente por un Learning Rate inadecuado o mala arquitectura",
+ mal:["Que el modelo ya alcanzó el 100% de acierto",
+      "Que el conjunto de validación es demasiado pequeño",
+      "Que la GPU está trabajando a su máxima capacidad"]},
+
+{n:92, q:"¿Qué significa que un modelo esté en “Modo Evaluación” (eval())?",
+ ok:"Que ciertas funciones de entrenamiento, como el cálculo de gradientes, se desactivan para pruebas",
+ mal:["Que el modelo vuelve a entrenarse usando el conjunto de validación",
+      "Que los pesos se reinician antes de comenzar la prueba",
+      "Que se activa el barajado automático de los datos"]},
+
+{n:93, q:"¿Cuál es la función del parámetro shuffle=True en un DataLoader?",
+ ok:"Barajar las imágenes para que el modelo no aprenda el orden de los datos, sino los patrones",
+ mal:["Mezclar entre sí los conjuntos de entrenamiento y de prueba",
+      "Cambiar aleatoriamente el tamaño de cada mini-batch",
+      "Inicializar los pesos de la red con valores aleatorios"]},
+
+{n:94, q:"¿Qué sucede si el modelo y los datos no están en el mismo dispositivo (CPU o GPU)?",
+ ok:"PyTorch arrojará un error porque no puede realizar operaciones entre dispositivos diferentes",
+ mal:["El entrenamiento continuará, pero mucho más lento",
+      "Los datos se copiarán automáticamente al dispositivo del modelo",
+      "El modelo perderá precisión pero seguirá funcionando"]},
+
+{n:95, q:"¿Cómo se decide cuántas capas ocultas debe tener un modelo?",
+ ok:"No hay regla fija; depende de la complejidad del problema y se ajusta mediante experimentación",
+ mal:["Siempre deben usarse exactamente tres capas ocultas",
+      "Debe ser igual al número de clases de la capa de salida",
+      "Se calcula dividiendo la cantidad de píxeles de entrada entre 2"]},
+
+{n:96, q:"¿Qué es la “Inferencia”?",
+ ok:"El uso de un modelo ya entrenado para predecir la clase de una imagen nueva",
+ mal:["El proceso de ajustar los pesos mediante retropropagación",
+      "La carga de los datos en mini-batches durante el entrenamiento",
+      "El cálculo del promedio de la función de pérdida por época"]},
+
+{n:97, q:"¿Por qué es útil graficar la pérdida contra las épocas?",
+ ok:"Para visualizar visualmente si el modelo está convergiendo o si hay problemas de entrenamiento",
+ mal:["Para que PyTorch calcule automáticamente el learning rate óptimo",
+      "Porque es un requisito obligatorio antes de guardar el modelo",
+      "Para incrementar el accuracy sobre el conjunto de prueba"]},
+
+{n:98, q:"¿Qué significa que una red aprenda “características codificadas automáticamente”?",
+ ok:"Que a diferencia de los algoritmos viejos, la red decide por sí sola qué partes de la imagen son importantes",
+ mal:["Que el programador define manualmente qué debe buscar la red en la imagen",
+      "Que los datos se comprimen en un archivo antes de entrenar",
+      "Que las etiquetas se generan solas sin intervención humana"]},
+
+{n:99, q:"¿Qué sucede con el gradiente si se satura la función de activación?",
+ ok:"Se vuelve cercano a cero, lo que significa que los pesos dejarán de actualizarse",
+ mal:["Se vuelve infinito y provoca que el modelo diverja",
+      "Se mantiene constante durante todo el entrenamiento",
+      "Cambia de signo y el modelo empieza a aprender al revés"]},
+
+{n:100, q:"¿Cuál es el beneficio de usar mini-batches en lugar de procesar una imagen a la vez?",
+ ok:"Se aprovecha el paralelismo del hardware y se obtiene un gradiente más estable y menos ruidoso",
+ mal:["Se reduce la cantidad de clases que el modelo debe aprender",
+      "Se elimina la necesidad de tener un conjunto de validación",
+      "Se garantiza que el modelo nunca sufra sobreajuste"]}
+];
+
+
+/* =========================================================
+   Lógica del simulador
+   ========================================================= */
+
+const $ = (sel) => document.querySelector(sel);
+const LETRAS = ["A", "B", "C", "D"];
+
+const PANTALLAS = {
+  inicio:    $("#pantalla-inicio"),
+  etapas:    $("#pantalla-etapas"),
+  quiz:      $("#pantalla-quiz"),
+  resultado: $("#pantalla-resultado")
+};
+
+let estado = null;
+
+/* ---------- utilidades ---------- */
+
+function mezclar(lista) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapar(txt) {
+  return String(txt).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+
+function etapaDe(numero) {
+  return ETAPAS.find(e => numero >= e.desde && numero <= e.hasta);
+}
+
+function mostrar(nombre) {
+  Object.entries(PANTALLAS).forEach(([clave, nodo]) => {
+    nodo.classList.toggle("oculto", clave !== nombre);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- pantalla de etapas ---------- */
+
+function pintarEtapas() {
+  const contenedor = $("#lista-etapas");
+  contenedor.innerHTML = "";
+  ETAPAS.forEach(etapa => {
+    const total = etapa.hasta - etapa.desde + 1;
+    const boton = document.createElement("button");
+    boton.className = "etapa";
+    boton.innerHTML =
+      '<span class="num">' + etapa.romano + '</span>' +
+      '<span class="cuerpo">' +
+        '<strong>' + escapar(etapa.titulo) + '</strong>' +
+        '<span class="rango">Preguntas ' + etapa.desde + '–' + etapa.hasta + ' · ' + total + ' en total</span>' +
+      '</span>' +
+      '<span class="ticks">' + '<i></i>'.repeat(total) + '</span>';
+    boton.addEventListener("click", () => arrancarEtapa(etapa.id));
+    contenedor.appendChild(boton);
+  });
+}
+
+/* ---------- armado de un cuestionario ---------- */
+
+function prepararPregunta(pregunta) {
+  const opciones = mezclar([
+    { texto: pregunta.ok, correcta: true },
+    ...pregunta.mal.map(m => ({ texto: m, correcta: false }))
+  ]);
+  return { datos: pregunta, opciones: opciones, elegida: null };
+}
+
+function iniciarCuestionario(preguntas, meta) {
+  estado = {
+    modo: meta.modo,
+    etapaId: meta.etapaId || null,
+    titulo: meta.titulo,
+    items: preguntas.map(prepararPregunta),
+    indice: 0
+  };
+  mostrar("quiz");
+  pintarCeldas();
+  pintarPregunta();
+}
+
+function arrancarEtapa(id) {
+  const etapa = ETAPAS.find(e => e.id === id);
+  const preguntas = BANCO.filter(p => p.n >= etapa.desde && p.n <= etapa.hasta);
+  iniciarCuestionario(preguntas, {
+    modo: "etapa",
+    etapaId: id,
+    titulo: "Etapa " + etapa.romano + " · " + etapa.titulo
+  });
+}
+
+function arrancarAzar() {
+  iniciarCuestionario(mezclar(BANCO).slice(0, 10), {
+    modo: "azar",
+    titulo: "Simulacro al azar · 10 preguntas"
+  });
+}
+
+/* ---------- barra de activación ---------- */
+
+function pintarCeldas() {
+  const barra = $("#celdas");
+  barra.innerHTML = "";
+  estado.items.forEach((item, i) => {
+    const celda = document.createElement("i");
+    if (item.elegida !== null) {
+      celda.className = item.elegida.correcta ? "bien" : "mal";
+    } else if (i === estado.indice) {
+      celda.className = "actual";
+    }
+    barra.appendChild(celda);
+  });
+  $("#etiqueta-avance").textContent =
+    "Pregunta " + (estado.indice + 1) + " de " + estado.items.length;
+}
+
+/* ---------- pregunta ---------- */
+
+function pintarPregunta() {
+  const item = estado.items[estado.indice];
+  const etapa = etapaDe(item.datos.n);
+  const tarjeta = $("#tarjeta-pregunta");
+
+  let html =
+    '<div class="encabezado">' +
+      '<span class="cejilla">Etapa ' + etapa.romano + ' · ' + escapar(etapa.titulo) + '</span>' +
+      '<span class="cejilla mono">Nº ' + String(item.datos.n).padStart(3, "0") + ' / 100</span>' +
+    '</div>' +
+    '<p class="enunciado">' + escapar(item.datos.q) + '</p>' +
+    '<div class="opciones">';
+
+  item.opciones.forEach((opcion, i) => {
+    html +=
+      '<button class="opcion" data-i="' + i + '">' +
+        '<span class="tecla">' + LETRAS[i] + '</span>' +
+        '<span class="texto">' + escapar(opcion.texto) + '</span>' +
+      '</button>';
+  });
+
+  html += '</div><div id="zona-veredicto"></div>' +
+    '<div class="pie-pregunta">' +
+      '<span class="pista-teclado">Respondé con <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> o <kbd>1</kbd>–<kbd>4</kbd></span>' +
+      '<span id="zona-siguiente"></span>' +
+    '</div>';
+
+  tarjeta.innerHTML = html;
+  tarjeta.classList.remove("aparece");
+  void tarjeta.offsetWidth;
+  tarjeta.classList.add("aparece");
+
+  tarjeta.querySelectorAll(".opcion").forEach(boton => {
+    boton.addEventListener("click", () => responder(Number(boton.dataset.i)));
+  });
+}
+
+function responder(indiceOpcion) {
+  const item = estado.items[estado.indice];
+  if (item.elegida !== null) return;
+
+  item.elegida = item.opciones[indiceOpcion];
+  const acerto = item.elegida.correcta;
+
+  const botones = $("#tarjeta-pregunta").querySelectorAll(".opcion");
+  botones.forEach((boton, i) => {
+    boton.disabled = true;
+    if (item.opciones[i].correcta) boton.classList.add("correcta");
+    else if (i === indiceOpcion) boton.classList.add("incorrecta");
+    else boton.classList.add("apagada");
+  });
+
+  const correcta = item.opciones.find(o => o.correcta).texto;
+  $("#zona-veredicto").innerHTML =
+    '<div class="veredicto ' + (acerto ? "bien" : "mal") + '">' +
+      (acerto
+        ? "<strong>Correcto.</strong> " + escapar(correcta) + "."
+        : "<strong>Incorrecto.</strong> La respuesta correcta es: " + escapar(correcta) + ".") +
+    '</div>';
+
+  const esUltima = estado.indice === estado.items.length - 1;
+  const siguiente = document.createElement("button");
+  siguiente.className = "btn btn-primario";
+  siguiente.id = "btn-siguiente";
+  siguiente.textContent = esUltima ? "Ver resultado" : "Siguiente pregunta";
+  siguiente.addEventListener("click", avanzar);
+  $("#zona-siguiente").appendChild(siguiente);
+  siguiente.focus();
+
+  pintarCeldas();
+}
+
+function avanzar() {
+  if (estado.indice === estado.items.length - 1) {
+    pintarResultado();
+  } else {
+    estado.indice++;
+    pintarCeldas();
+    pintarPregunta();
+  }
+}
+
+/* ---------- resultado ---------- */
+
+function pintarResultado() {
+  const aciertos = estado.items.filter(i => i.elegida && i.elegida.correcta).length;
+  const total = estado.items.length;
+  const porcentaje = Math.round((aciertos / total) * 100);
+
+  let juicio;
+  if (porcentaje === 100) juicio = "Perfecto. Esta tanda ya la tenés dominada.";
+  else if (porcentaje >= 80) juicio = "Muy bien. Repasá los errores y quedás listo.";
+  else if (porcentaje >= 60) juicio = "Vas encaminado, pero conviene otra vuelta por el tema.";
+  else juicio = "Todavía falta. Volvé a leer la etapa y probá de nuevo.";
+
+  $("#marcador").innerHTML =
+    '<p class="cejilla">' + escapar(estado.titulo) + '</p>' +
+    '<p class="cifra">' + aciertos + '<span class="de"> / ' + total + '</span></p>' +
+    '<p class="juicio">' + porcentaje + '% de acierto. ' + juicio + '</p>';
+
+  const fallados = estado.items.filter(i => i.elegida && !i.elegida.correcta);
+  const repaso = $("#repaso");
+  if (fallados.length) {
+    let html = '<h3>Para repasar (' + fallados.length + ')</h3>';
+    fallados.forEach(item => {
+      html +=
+        '<div class="fallo">' +
+          '<p class="p"><span class="mono">' + item.datos.n + '.</span> ' + escapar(item.datos.q) + '</p>' +
+          '<p class="r">Correcta: <span>' + escapar(item.datos.ok) + '</span></p>' +
+          '<p class="tuya">Tu respuesta: ' + escapar(item.elegida.texto) + '</p>' +
+        '</div>';
+    });
+    repaso.innerHTML = html;
+  } else {
+    repaso.innerHTML = "";
+  }
+
+  const acciones = $("#acciones-resultado");
+  acciones.innerHTML = "";
+
+  if (fallados.length) {
+    acciones.appendChild(crearBoton("Repasar solo los errores", "btn-primario", () => {
+      iniciarCuestionario(fallados.map(i => i.datos), {
+        modo: estado.modo,
+        etapaId: estado.etapaId,
+        titulo: "Repaso de errores"
+      });
+    }));
+  }
+
+  acciones.appendChild(crearBoton("Repetir esta tanda", "btn-fantasma", () => {
+    iniciarCuestionario(estado.items.map(i => i.datos), {
+      modo: estado.modo,
+      etapaId: estado.etapaId,
+      titulo: estado.titulo
+    });
+  }));
+
+  if (estado.modo === "etapa") {
+    const siguienteEtapa = ETAPAS.find(e => e.id === estado.etapaId + 1);
+    if (siguienteEtapa) {
+      acciones.appendChild(crearBoton("Continuar con la Etapa " + siguienteEtapa.romano, "btn-fantasma",
+        () => arrancarEtapa(siguienteEtapa.id)));
+    }
+  } else {
+    acciones.appendChild(crearBoton("Otro simulacro al azar", "btn-fantasma", arrancarAzar));
+  }
+
+  acciones.appendChild(crearBoton("Volver al inicio", "btn-fantasma", () => mostrar("inicio")));
+
+  mostrar("resultado");
+}
+
+function crearBoton(texto, clase, accion) {
+  const boton = document.createElement("button");
+  boton.className = "btn " + clase;
+  boton.textContent = texto;
+  boton.addEventListener("click", accion);
+  return boton;
+}
+
+/* ---------- navegación e input ---------- */
+
+$("#btn-modo-seccion").addEventListener("click", () => { pintarEtapas(); mostrar("etapas"); });
+$("#btn-modo-azar").addEventListener("click", arrancarAzar);
+$("#btn-volver-inicio").addEventListener("click", () => mostrar("inicio"));
+$("#btn-abandonar").addEventListener("click", () => mostrar("inicio"));
+
+document.addEventListener("keydown", (evento) => {
+  if (PANTALLAS.quiz.classList.contains("oculto") || !estado) return;
+
+  const item = estado.items[estado.indice];
+  const tecla = evento.key.toLowerCase();
+  const porLetra = ["a", "b", "c", "d"].indexOf(tecla);
+  const porNumero = ["1", "2", "3", "4"].indexOf(tecla);
+  const elegida = porLetra !== -1 ? porLetra : porNumero;
+
+  if (item.elegida === null && elegida !== -1) {
+    evento.preventDefault();
+    responder(elegida);
+  } else if (item.elegida !== null && (evento.key === "Enter" || evento.key === " ")) {
+    // Si el foco ya está sobre un botón, el propio botón dispara el click.
+    if (evento.target && evento.target.tagName === "BUTTON") return;
+    evento.preventDefault();
+    avanzar();
+  }
+});
+
+pintarEtapas();
+</script>
+</body>
+</html>
