@@ -81,6 +81,29 @@ body{
 .modo:hover .glifo i{background:var(--acento-tenue)}
 .modo .glifo i.on{background:var(--acento)}
 
+/* ---------- selector de dificultad ---------- */
+.niveles{display:flex;gap:10px;margin:10px 0 26px}
+@media(max-width:620px){.niveles{flex-direction:column}}
+.nivel{
+  flex:1;text-align:left;font:inherit;color:inherit;cursor:pointer;
+  padding:14px 16px;background:var(--superficie);border:1.5px solid var(--linea);
+  border-radius:11px;display:flex;flex-direction:column;gap:3px;
+  transition:border-color .15s ease,background .15s ease;
+}
+.nivel:hover{border-color:var(--acento)}
+.nivel .etiqueta{font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:9px}
+.nivel .punto{width:9px;height:9px;border-radius:50%;background:var(--linea);flex:0 0 9px}
+.nivel .desc{font-size:13.5px;color:var(--tinta-suave);line-height:1.45}
+.nivel[aria-pressed="true"]{border-color:var(--acento);background:var(--acento-tenue)}
+.nivel[aria-pressed="true"] .punto{background:var(--acento);box-shadow:0 0 0 3px rgba(91,33,224,.18)}
+
+.insignia{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:500;
+  letter-spacing:.1em;text-transform:uppercase;padding:3px 8px;border-radius:999px;
+  border:1px solid var(--linea);color:var(--tinta-suave);background:var(--superficie);
+}
+.insignia.duro{border-color:var(--acento);color:var(--acento);background:var(--acento-tenue)}
+
 /* ---------- lista de etapas ---------- */
 .etapas{display:flex;flex-direction:column;gap:10px}
 .etapa{
@@ -213,6 +236,18 @@ body{
 
   <!-- PANTALLA: INICIO -->
   <section id="pantalla-inicio">
+    <p class="cejilla">Nivel de dificultad</p>
+    <div class="niveles">
+      <button class="nivel" data-nivel="facil" aria-pressed="true">
+        <span class="etiqueta"><span class="punto"></span>Fácil</span>
+        <span class="desc">Los distractores son breves. Sirve para fijar los conceptos por primera vez.</span>
+      </button>
+      <button class="nivel" data-nivel="dificil" aria-pressed="false">
+        <span class="etiqueta"><span class="punto"></span>Difícil</span>
+        <span class="desc">Las cuatro opciones miden lo mismo y suenan igual de convincentes. Hay que leerlas todas.</span>
+      </button>
+    </div>
+
     <div class="modos">
       <button class="modo" id="btn-modo-seccion">
         <span class="cejilla">Modo 1</span>
@@ -242,6 +277,7 @@ body{
   <section id="pantalla-quiz" class="oculto">
     <div class="activacion">
       <span class="cejilla" id="etiqueta-avance">Pregunta 1 de 10</span>
+      <span class="insignia" id="insignia-nivel">Fácil</span>
       <span class="celdas" id="celdas"></span>
     </div>
     <div class="tarjeta pregunta" id="tarjeta-pregunta"></div>
@@ -837,6 +873,337 @@ const BANCO = [
       "Se garantiza que el modelo nunca sufra sobreajuste"]}
 ];
 
+/* =========================================================
+   Distractores del modo DIFÍCIL.
+   Escritos con la misma extensión y estructura que la respuesta
+   correcta, para que la longitud no delate la clave.
+   Las preguntas cuya respuesta es un año, un nombre o un término
+   suelto no aparecen acá: ahí no existe sesgo de longitud y se
+   reutilizan los distractores del modo fácil.
+   ========================================================= */
+
+const DIFICIL = {
+2:["Medir si una máquina resuelve cálculos con mayor exactitud que una persona",
+   "Comprobar si una máquina puede aprender un idioma sin haber sido programada",
+   "Determinar si una máquina logra replicar la estructura física del cerebro"],
+
+6:["Dotar a una computadora de reglas lógicas que reemplacen el juicio humano",
+   "Construir sistemas que superen la capacidad cognitiva humana en toda tarea",
+   "Reproducir en una computadora el funcionamiento biológico de las neuronas"],
+
+7:["La IA es un subconjunto del ML, y el ML es un subconjunto del DL",
+   "El ML es un subconjunto del DL, y el DL es un subconjunto de la IA",
+   "El DL y la IA son subconjuntos del ML, que engloba a los dos"],
+
+8:["Los expertos aprenden de ejemplos; el ML se programa con reglas explícitas",
+   "Los expertos usan datos etiquetados; el ML descubre patrones sin etiquetas",
+   "Los expertos corren sobre GPU; el ML moderno se ejecuta siempre sobre CPU"],
+
+13:["La traducción automática entre idiomas europeos",
+    "El reconocimiento de rostros en cámaras de seguridad",
+    "La conducción autónoma de vehículos comerciales"],
+
+14:["Etapas en que el hardware disponible no soportaba el cálculo de gradientes profundos",
+    "Fases del entrenamiento en que la pérdida se estanca y el modelo deja de mejorar",
+    "Épocas en que la investigación se trasladó por completo de la academia a la industria"],
+
+15:["La aparición de lenguajes de alto nivel como Python y sus librerías",
+    "La expansión de las redes de fibra óptica y del almacenamiento en la nube",
+    "La estandarización de los formatos de imagen digital de alta resolución"],
+
+18:["Todas las dendritas deben recibir la misma señal en el mismo instante",
+    "El axón debe permanecer en reposo hasta que la señal se estabilice",
+    "La suma de las señales recibidas debe dar un valor negativo constante"],
+
+19:["Porque el cerebro humano procesa la información en paralelo y la red artificial lo hace de forma secuencial",
+    "Porque la red artificial utiliza muchas más unidades de cálculo que las neuronas que tiene el cerebro",
+    "Porque las señales biológicas son químicas y las artificiales se transmiten mediante impulsos eléctricos"],
+
+21:["Que todas las neuronas de la corteza responden por igual ante cualquier estímulo visual",
+    "Que el procesamiento visual completo ocurre en una única capa de neuronas especializadas",
+    "Que la corteza visual solo se activa ante variaciones de color y no ante las formas"],
+
+23:["El punto donde se almacenan los ejemplos vistos durante el entrenamiento",
+    "La función que transforma los scores de salida en probabilidades",
+    "El canal por el que la señal viaja hacia las neuronas de la capa siguiente"],
+
+24:["Al crecimiento de nuevas dendritas cuando la neurona recibe estímulos",
+    "Al reposo eléctrico que la célula mantiene entre dos estímulos seguidos",
+    "Al proceso químico por el cual la célula regenera sus neurotransmisores"],
+
+26:["La cantidad de conexiones que salen de cada neurona hacia la siguiente",
+    "El valor de salida que la neurona entrega tras aplicar la activación",
+    "El umbral a partir del cual la neurona decide activarse o quedar inactiva"],
+
+27:["Un error sistemático de los datos de entrenamiento que desplaza las predicciones hacia una clase concreta",
+    "Un factor que multiplica cada entrada para escalar su influencia sobre el resultado final de la neurona",
+    "Un parámetro que regula la velocidad con la que el optimizador modifica los pesos en cada iteración"],
+
+28:["Para que los gradientes calculados en la retropropagación no se vuelvan nunca iguales a cero",
+    "Para que las salidas de la última capa formen una distribución de probabilidad válida",
+    "Para que el entrenamiento requiera menos memoria y pueda ejecutarse sobre una sola GPU"],
+
+29:["La capa que recibe los píxeles ya desenrollados de la imagen original",
+    "La capa final que entrega un score por cada una de las clases posibles",
+    "Cualquier capa cuyos pesos permanecen congelados durante el entrenamiento"],
+
+30:["A un perceptrón que recibe múltiples entradas y devuelve una salida",
+    "A una red donde cada capa aplica una función de activación distinta",
+    "A un conjunto de perceptrones que votan para decidir la clase final"],
+
+31:["Que todas las neuronas de una misma capa comparten exactamente el mismo valor de peso",
+    "Que cada neurona se conecta únicamente con la neurona que ocupa su misma posición en la capa siguiente",
+    "Que la red no posee capas ocultas y conecta la entrada directamente con la salida"],
+
+33:["Devuelven valores negativos que invierten el signo de la actualización",
+    "Exigen mucha más memoria de GPU que cualquier otra función de activación",
+    "Impiden que los scores de la última capa sumen exactamente uno"],
+
+35:["Se reduce la resolución de la imagen conservando solo los píxeles más intensos",
+    "Se normalizan los valores de todos los píxeles a un rango entre cero y uno",
+    "Se agrupan los píxeles vecinos para detectar bordes antes de la primera capa"],
+
+36:["Debe coincidir con la cantidad de píxeles que tiene la imagen de entrada",
+    "Debe ser una potencia de dos para aprovechar mejor la memoria de la GPU",
+    "Debe ser el doble de las neuronas que tiene la última capa oculta"],
+
+37:["Es el porcentaje de aciertos que el modelo obtiene sobre el conjunto de prueba",
+    "Es la probabilidad ya normalizada que el modelo asigna a cada clase posible",
+    "Es el valor que toma la función de pérdida al terminar cada época de entrenamiento"],
+
+39:["Entrenar un modelo con datos sin etiquetar para que agrupe los ejemplos parecidos",
+    "Entrenar un modelo mediante recompensas y castigos según las acciones que elige",
+    "Entrenar un modelo revisando manualmente cada actualización que sufren los pesos"],
+
+40:["Una métrica que indica cuántos parámetros entrenables contiene la red en total",
+    "Una función que determina el tamaño del paso con que se actualizan los pesos",
+    "Un registro del tiempo y la memoria que consume cada época del entrenamiento"],
+
+42:["En modificar los pesos siguiendo la misma dirección que señala el gradiente calculado",
+    "En evaluar todas las combinaciones posibles de pesos hasta dar con la de menor error",
+    "En eliminar progresivamente las capas que menos aportan a reducir el error total"],
+
+43:["La cantidad de veces que el modelo recorre el conjunto de entrenamiento",
+    "La proporción de datos que se reserva para validar el modelo entrenado",
+    "La velocidad con que el DataLoader entrega los lotes de datos al modelo"],
+
+44:["El modelo avanzará con pasos tan cortos que tardará muchísimas épocas",
+    "Los gradientes se anularán y los pesos quedarán fijos en su valor inicial",
+    "La memoria de la GPU se saturará al calcular actualizaciones tan grandes"],
+
+45:["El modelo saltará por encima del mínimo y la pérdida empezará a crecer",
+    "Los pesos se actualizarán con el signo invertido y el error aumentará",
+    "El optimizador ignorará los gradientes de las capas más profundas"],
+
+46:["El recorrido de los datos desde la capa de entrada hasta obtener la predicción final",
+    "La técnica de reordenar los datos en cada época para que el modelo no memorice el orden",
+    "El procedimiento de restaurar los pesos guardados cuando la pérdida deja de bajar"],
+
+48:["El SGD ajusta automáticamente un learning rate distinto para cada parámetro de la red",
+    "El SGD estima el gradiente sin necesidad de aplicar la regla de la cadena en las capas",
+    "El SGD recorre el conjunto de datos completo en cada paso para ganar estabilidad"],
+
+49:["Porque garantiza encontrar siempre el mínimo global de la función de costo",
+    "Porque evita tener que calcular la pérdida en cada uno de los mini-batches",
+    "Porque emplea todo el conjunto de datos en cada actualización de los pesos"],
+
+50:["Una versión reducida de la red que se usa para hacer pruebas rápidas de arquitectura",
+    "El subconjunto de datos que se aparta para validar el modelo durante el entrenamiento",
+    "Un grupo de épocas consecutivas tras el cual se revisa el valor de la pérdida"],
+
+51:["Un ciclo en el que el modelo procesa un único mini-batch de datos y actualiza sus pesos una sola vez",
+    "El intervalo que transcurre entre dos evaluaciones sobre el conjunto de validación",
+    "Cada una de las pasadas que hace el optimizador sobre una sola imagen del conjunto"],
+
+52:["Para que el modelo pueda entrenarse indistintamente sobre CPU o sobre GPU",
+    "Para reducir el tamaño en disco que ocupará el modelo una vez entrenado",
+    "Para que la función de pérdida arranque siempre desde el mismo valor inicial"],
+
+53:["Que el learning rate es demasiado alto y las actualizaciones están divergiendo",
+    "Que las etiquetas del conjunto de entrenamiento fueron asignadas de forma errónea",
+    "Que la GPU agotó su memoria y dejó de procesar los últimos mini-batches"],
+
+54:["Que la red alcance el resultado usando la menor cantidad de neuronas posible",
+    "Que el entrenamiento se complete en la menor cantidad de épocas posible",
+    "Que todos los pesos de la red converjan hacia valores cercanos a cero"],
+
+55:["60,000 fotografías a color de objetos cotidianos etiquetados",
+    "70,000 imágenes de letras del alfabeto escritas a mano",
+    "10,000 dígitos impresos en distintas tipografías"],
+
+56:["Para poder aplicar un optimizador distinto sobre cada uno de los tres conjuntos",
+    "Para que cada conjunto entre en la memoria de la GPU sin llegar a desbordarla",
+    "Para repartir el costo del entrenamiento entre varias máquinas en paralelo"],
+
+57:["El obtenido con el conjunto de entrenamiento",
+    "El obtenido con el conjunto de validación",
+    "El promedio de los resultados de los tres conjuntos"],
+
+58:["Que el programador escribe reglas explícitas para cada situación que el sistema puede encontrar",
+    "Que el sistema genera por su cuenta los datos que después usará para entrenarse",
+    "Que los datos deben almacenarse en una base relacional antes de entrenar el modelo"],
+
+59:["Porque PyTorch limita cada tensor a mil elementos como máximo",
+    "Porque el modelo solo admite una imagen por paso de entrenamiento",
+    "Porque las etiquetas se desordenan al cargarse todas juntas"],
+
+60:["Porque el gradiente solo puede promediarse sobre una cantidad par de ejemplos",
+    "Porque la función Softmax exige lotes de tamaño potencia de dos para normalizar",
+    "Porque de ese modo se reduce a la mitad el número de épocas necesarias"],
+
+61:["Suele identificar directamente el objeto completo de la imagen",
+    "Se limita a normalizar y escalar los valores de los píxeles",
+    "Calcula la pérdida parcial que se propagará hacia adelante"],
+
+62:["Detecta únicamente bordes y cambios bruscos de intensidad luminosa",
+    "Se ocupa de barajar los ejemplos antes de comenzar cada nueva época",
+    "Reduce la resolución de la imagen original para ahorrar memoria"],
+
+63:["El costo es para un solo ejemplo; la pérdida es el promedio de todo el conjunto",
+    "La pérdida se mide sobre el test y el costo se mide sobre el entrenamiento",
+    "La pérdida se calcula antes del Softmax y el costo se calcula después de él"],
+
+64:["Un vector con la probabilidad que el modelo asigna a cada una de las clases",
+    "Un vector con los valores de los píxeles ya normalizados entre cero y uno",
+    "Un vector con los pesos que la red asigna a la neurona de salida correcta"],
+
+65:["La pérdida crece de forma acelerada hacia el infinito",
+    "La pérdida se mantiene fija en el valor uno",
+    "La pérdida toma un valor negativo proporcional"],
+
+66:["Para obtener el porcentaje de acierto definitivo que se reporta al final del trabajo",
+    "Para entrenar exclusivamente los pesos de las últimas capas de la red neuronal",
+    "Para generar ejemplos adicionales cuando el conjunto de entrenamiento es pequeño"],
+
+67:["Que el modelo memorizó el conjunto de entrenamiento y no sabe generalizar",
+    "Que todavía no alcanza el nivel mínimo para usarse en la práctica",
+    "Que faltó normalizar las imágenes antes de comenzar el entrenamiento"],
+
+68:["Un lenguaje de programación orientado al cálculo científico desarrollado por Google",
+    "Un entorno interactivo que ejecuta código Python organizado en celdas independientes",
+    "Una librería de visualización pensada para graficar las curvas de entrenamiento"],
+
+69:["Que el grafo de operaciones debe compilarse por completo antes de poder ejecutarse",
+    "Que las curvas de pérdida se dibujan y actualizan en tiempo real durante el entrenamiento",
+    "Que la red modifica sola la cantidad de capas según la complejidad de los datos"],
+
+70:["Un compilador que traduce el código Python a instrucciones optimizadas para la placa de video",
+    "Un servicio en la nube que almacena conjuntos de datos y modelos ya entrenados por otros",
+    "Una extensión de PyTorch que permite definir redes neuronales escribiendo mucho menos código"],
+
+71:["Porque ejecutan el mismo código bastante más rápido que un script tradicional",
+    "Porque son el único entorno capaz de trabajar con tensores sobre la GPU",
+    "Porque permiten trabajar en Python sin necesidad de instalarlo en la máquina"],
+
+72:["Una unidad de cálculo con varias entradas ponderadas y una única salida ya activada",
+    "El archivo binario donde quedan guardados los pesos del modelo una vez entrenado",
+    "La función que se encarga de calcular y acumular los gradientes de cada capa"],
+
+74:["El formato de archivo que utiliza PyTorch para guardar y volver a cargar modelos entrenados",
+    "El optimizador que PyTorch aplica por defecto cuando el usuario no especifica ninguno",
+    "La librería que reparte automáticamente el entrenamiento entre varias computadoras en red"],
+
+75:["Calcula y acumula los gradientes de todas las capas en cada iteración",
+    "Guarda en disco el modelo entrenado junto con sus hiperparámetros",
+    "Convierte las imágenes a escala de grises y normaliza su tamaño"],
+
+76:["Para lanzar automáticamente el bucle que recorre todas las épocas del entrenamiento",
+    "Para cargar en memoria el conjunto de entrenamiento completo antes de la primera época",
+    "Para desactivar el cálculo de gradientes mientras se evalúa el modelo con datos nuevos"],
+
+77:["Para impedir que el modelo utilice la GPU y forzar que toda la evaluación corra sobre la CPU",
+    "Para reiniciar los pesos a sus valores iniciales antes de medir el desempeño definitivo",
+    "Para evitar que el DataLoader baraje los datos y altere el orden en que se evalúan"],
+
+78:["Reduce a la mitad el tiempo de entrenamiento porque compila el grafo una sola vez",
+    "Evita tener que definir la función forward, porque PyTorch la deduce automáticamente",
+    "Permite entrenar el modelo sin necesidad de declarar un optimizador por separado"],
+
+79:["Reinicia todos los pesos del modelo dejándolos nuevamente en el valor cero",
+    "Fija el learning rate en cero para congelar el modelo mientras se lo evalúa",
+    "Borra el historial de pérdidas registrado durante las épocas anteriores"],
+
+80:["Se calculan los gradientes de cada peso recorriendo la red desde la salida hacia atrás",
+    "Se avanza al siguiente mini-batch que el DataLoader entrega al modelo",
+    "Se mide el desempeño del modelo contra el conjunto de prueba que se reservó"],
+
+81:["Un editor de código especializado en cuadernos interactivos y en el análisis de datos",
+    "Un framework de redes neuronales que compite directamente con PyTorch y con el TensorFlow de Google",
+    "Un servicio de entrenamiento en la nube que ofrece acceso a GPUs alquiladas por hora"],
+
+82:["Para simular el comportamiento de una GPU cuando no se dispone de una física",
+    "Para ejecutar el entrenamiento en un servidor remoto sin instalar nada local",
+    "Para ampliar la memoria disponible usando espacio del disco como respaldo"],
+
+83:["Porque cada píxel de la imagen necesita su propio conjunto de 784 pesos",
+    "Porque se suman las filas y las columnas de la matriz de píxeles original",
+    "Porque 784 es la potencia de dos más cercana al tamaño total de la imagen"],
+
+84:["El modelo está subentrenado y necesita muchas más épocas",
+    "El conjunto de prueba contiene clases que no estaban en el entrenamiento",
+    "El learning rate fue demasiado bajo durante todo el entrenamiento"],
+
+85:["Es el cálculo de los gradientes que recorre la red desde la salida hasta la entrada",
+    "Es la actualización de los pesos que ocurre al terminar cada uno de los mini-batches",
+    "Es el barajado de los ejemplos que se hace antes de comenzar cada nueva época"],
+
+87:["Normaliza las salidas de la red para que formen una distribución de probabilidad",
+    "Garantiza que todos los pesos de la red se mantengan siempre en valores positivos",
+    "Permite entrenar redes profundas sin necesidad de recurrir a una placa de video"],
+
+88:["Por la enorme cantidad de datos que hacen falta para entrenar el modelo",
+    "Por la profundidad de bits con que se codifican las imágenes de entrada",
+    "Porque los modelos se ejecutan en centros de cómputo de gran escala"],
+
+89:["Un tensor tan grande que no entra completo en la memoria de la GPU",
+    "Una capa oculta con una cantidad muy elevada de neuronas conectadas",
+    "Un entrenamiento que se extiende durante una gran cantidad de épocas"],
+
+90:["Para descartar los scores negativos y quedarse únicamente con las clases más probables",
+    "Para reducir la cantidad de neuronas que hace falta poner en la capa de salida",
+    "Para acelerar el cálculo de los gradientes durante la fase de retropropagación"],
+
+91:["Que el modelo ya alcanzó el máximo de acierto posible y por eso no puede mejorar más",
+    "Que el conjunto de validación resulta demasiado pequeño para medir el progreso real",
+    "Que la placa de video trabaja al límite de su capacidad y ralentiza las actualizaciones"],
+
+92:["Que el modelo vuelve a entrenarse, esta vez utilizando el conjunto de validación completo",
+    "Que los pesos se reinician a sus valores originales antes de comenzar la evaluación",
+    "Que se activa el barajado automático de los datos para evitar sesgos por el orden"],
+
+93:["Mezclar entre sí los conjuntos de entrenamiento y de prueba en cada nueva época",
+    "Variar aleatoriamente el tamaño de cada mini-batch para mejorar la generalización",
+    "Inicializar con valores aleatorios los pesos de la red antes de la primera época"],
+
+94:["El entrenamiento continuará igual, pero a una velocidad notablemente más baja de lo normal",
+    "Los datos se copiarán automáticamente al dispositivo donde se encuentra alojado el modelo",
+    "El modelo perderá precisión numérica pero seguirá entrenando sin ninguna interrupción"],
+
+95:["Se calcula dividiendo la cantidad de neuronas de entrada por el número total de clases",
+    "Siempre se usan tres capas ocultas, que es el mínimo para considerarla una red profunda",
+    "Debe coincidir con la cantidad de clases distintas que el modelo tiene que reconocer"],
+
+96:["El ajuste de los pesos que se realiza mediante el algoritmo de retropropagación",
+    "La carga de los datos en mini-batches durante cada época del entrenamiento",
+    "El promedio de la función de pérdida calculado al terminar cada época"],
+
+97:["Para que el framework determine automáticamente cuál es el learning rate más conveniente",
+    "Porque es un requisito obligatorio antes de poder guardar el modelo entrenado en disco",
+    "Para incrementar el porcentaje de acierto que se obtiene sobre el conjunto de prueba"],
+
+98:["Que el programador debe definir de antemano y a mano qué características tiene que buscar la red en la imagen",
+    "Que las etiquetas de las imágenes se generan solas, sin ninguna intervención humana previa",
+    "Que los datos se comprimen en un formato interno antes de entrar a la primera capa de la red"],
+
+99:["Se vuelve tan grande que provoca que el entrenamiento termine divergiendo por completo",
+    "Se mantiene constante en un mismo valor durante todo el resto del entrenamiento",
+    "Cambia de signo y hace que el modelo empiece a aprender exactamente al revés"],
+
+100:["Se reduce la cantidad de clases distintas que el modelo necesita aprender a distinguir",
+     "Se elimina la necesidad de mantener un conjunto de validación separado del resto",
+     "Se garantiza que el modelo nunca llegue a sobreajustarse a los datos de entrenamiento"]
+};
+
 
 /* =========================================================
    Lógica del simulador
@@ -853,6 +1220,15 @@ const PANTALLAS = {
 };
 
 let estado = null;
+let dificultad = "facil";
+
+/* Devuelve los distractores del nivel activo. Las preguntas cuya
+   respuesta es un año, un nombre o un término suelto no tienen
+   entrada en DIFICIL y reutilizan las del modo fácil. */
+function distractoresDe(pregunta) {
+  if (dificultad === "dificil" && DIFICIL[pregunta.n]) return DIFICIL[pregunta.n];
+  return pregunta.mal;
+}
 
 /* ---------- utilidades ---------- */
 
@@ -906,7 +1282,7 @@ function pintarEtapas() {
 function prepararPregunta(pregunta) {
   const opciones = mezclar([
     { texto: pregunta.ok, correcta: true },
-    ...pregunta.mal.map(m => ({ texto: m, correcta: false }))
+    ...distractoresDe(pregunta).map(m => ({ texto: m, correcta: false }))
   ]);
   return { datos: pregunta, opciones: opciones, elegida: null };
 }
@@ -920,6 +1296,9 @@ function iniciarCuestionario(preguntas, meta) {
     indice: 0
   };
   mostrar("quiz");
+  const insignia = $("#insignia-nivel");
+  insignia.textContent = dificultad === "dificil" ? "Difícil" : "Fácil";
+  insignia.classList.toggle("duro", dificultad === "dificil");
   pintarCeldas();
   pintarPregunta();
 }
@@ -1057,7 +1436,8 @@ function pintarResultado() {
   else juicio = "Todavía falta. Volvé a leer la etapa y probá de nuevo.";
 
   $("#marcador").innerHTML =
-    '<p class="cejilla">' + escapar(estado.titulo) + '</p>' +
+    '<p class="cejilla">' + escapar(estado.titulo) +
+      ' · Nivel ' + (dificultad === "dificil" ? "difícil" : "fácil") + '</p>' +
     '<p class="cifra">' + aciertos + '<span class="de"> / ' + total + '</span></p>' +
     '<p class="juicio">' + porcentaje + '% de acierto. ' + juicio + '</p>';
 
@@ -1123,6 +1503,15 @@ function crearBoton(texto, clase, accion) {
 }
 
 /* ---------- navegación e input ---------- */
+
+document.querySelectorAll(".nivel").forEach(boton => {
+  boton.addEventListener("click", () => {
+    dificultad = boton.dataset.nivel;
+    document.querySelectorAll(".nivel").forEach(otro => {
+      otro.setAttribute("aria-pressed", String(otro === boton));
+    });
+  });
+});
 
 $("#btn-modo-seccion").addEventListener("click", () => { pintarEtapas(); mostrar("etapas"); });
 $("#btn-modo-azar").addEventListener("click", arrancarAzar);
